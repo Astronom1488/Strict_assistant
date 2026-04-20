@@ -1,105 +1,56 @@
-# Customer Churn Prediction
+# Strict Assistant
 
-## 📌 Project Overview
-This project focuses on predicting customer churn using the Telco Customer Churn dataset.  
-The goal is to identify customers who are likely to leave the service, allowing businesses to take preventive actions.
+## Overview
+Strict Assistant is a decision-support API built with FastAPI and an LLM integration layer.
 
----
+Unlike a standard chatbot, it does not answer blindly.  
+It first evaluates whether:
+- the user is making an overly strong claim,
+- the request lacks critical information,
+- or the input is sufficient for deeper analysis.
 
-## 📊 Dataset
-Telco Customer Churn dataset includes:
-- Customer demographics
-- Services used (Internet, Phone, etc.)
-- Billing information
-- Contract type
-- Target variable: `Churn` (Yes/No)
+The system is designed to be skeptical, structured, and practical.
 
 ---
 
-## ⚙️ Project Pipeline
+## Features
 
-### 1. Data Loading
-- Loaded dataset from CSV file
-
-### 2. Data Cleaning
-- Converted `TotalCharges` to numeric
-- Removed rows with invalid values
-- Dropped `customerID` (not useful for prediction)
-
-### 3. Feature Engineering
-- Converted binary features to 0/1
-- Applied one-hot encoding to categorical variables
-- Created numerical feature matrix for modeling
-
-### 4. Train/Test Split
-- Used 80/20 split
-- Applied `stratify` to preserve class distribution
-
-### 5. Model Training
-- Logistic Regression
-- Used `StandardScaler` for feature scaling
-- Applied `class_weight="balanced"` to handle class imbalance
-
-### 6. Evaluation
-- Metrics:
-  - Precision
-  - Recall
-  - F1-score
-  - ROC-AUC
-
-- ROC-AUC on holdout set: **~0.83**
-
-### 7. Cross-Validation
-- 5-fold cross-validation
-- Mean ROC-AUC: **~0.845**
+- Detects overly absolute or weak claims
+- Requests missing context before giving advice
+- Routes valid requests to an LLM for structured analysis
+- Returns JSON responses instead of free-form chat
+- Includes graceful fallback when the LLM is unavailable
 
 ---
 
-## 📈 Exploratory Data Analysis (EDA)
+## Example behaviors
 
-Key observations:
-- Customers with **month-to-month contracts** churn more frequently
-- Customers using **fiber optic internet** have higher churn rates
-- Dataset is **imbalanced**, making accuracy alone unreliable
+### Challenge mode
+Input:
 
----
+{
+  "user_input": "Taking a loan is always a good idea"
+}
 
-## 🧠 Model Insights
+Output:
 
-- Logistic Regression outperformed Random Forest on this dataset
-- Most important features:
-  - `tenure`
-  - `MonthlyCharges`
-  - `TotalCharges`
-- Threshold tuning significantly improved recall for churn detection
+{
+  "status": "challenge",
+  "claim": "Taking a loan is always a good idea",
+  "why_weak": [
+    "The statement is too absolute and lacks nuance.",
+    "No supporting context or financial details are provided."
+  ],
+  "questions": [
+    "What assumptions are you making?",
+    "What factors (income, debt, risk) are you considering?"
+  ]
+}
 
----
+Analysis
 
-## ⚖️ Metrics Trade-off
-
-Lowering classification threshold:
-- Increased recall (better detection of churn)
-- Decreased precision (more false positives)
-
-This trade-off is important in real-world business scenarios.
-
----
-
-## 📌 Key Learnings
-
-- Importance of proper data preprocessing
-- Why scaling matters for linear models
-- Why ROC-AUC is more reliable than accuracy for imbalanced data
-- Understanding precision vs recall trade-off
-- Avoiding data leakage using pipelines
-- Using cross-validation for robust evaluation
-
----
-
-## 🚀 How to Run
-
-From project root:
-
-```bash
-python -m src.train
-python -m src.evaluate
+Input:
+{
+  "user_input": "My monthly income is 7000 zl, I want to take a 15000 zl loan for 12 months, I have no other debts. Should I do it?"
+}
+The request is routed to the LLM for structured analysis.
